@@ -2,6 +2,43 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.2] - 2026-12-30
+### Security
+- Moved to zwasm 2.13.0 through zwasm-sdk 0.9, past 2.12.2. A module's bytes
+  alone could make a collection free an object the guest still held: on the
+  interpreter by taking an integer for a reference (GHSA-r97j-q8fv-gg5r, high),
+  on both engines by missing references in tables, element segments and, on the
+  JIT, globals (GHSA-j755-vpfv-cm4v, high), and on musl, which this shim's
+  binaries link, by losing the stack a JIT frame held one on
+  (GHSA-4vfq-8p28-37j8, high). The validator admitted a struct or array access
+  on a reference of another type (GHSA-w8xm-g6x6-39jc, high). On the x86_64
+  JIT, a `v128` passed to a call could be used as an address
+  (GHSA-592x-9xmj-r4cg, high), and `array.new` or `array.fill` of `f32` or
+  `f64` could read a host address (GHSA-3vrq-86vg-4f72). Four more end the
+  process or read host bits: a memory index past the module's memories
+  (GHSA-m6q9-28r2-5m2j), a 64-bit memory offset that overflows
+  (GHSA-8hj8-w3v5-vfgx), a `v128` in a caught exception on the JIT
+  (GHSA-fxm2-wjmf-rvcg) and a loop of tail calls on the interpreter
+  (GHSA-wm3c-h2wh-69gw). GHSA-4gwq-26wx-5jh2 and GHSA-cmp3-6xgr-jvrj need a call
+  between two instances, and this shim runs one; the components and Windows
+  advisories of 2.13.0 do not reach it either
+
+### Changed
+- Validation refuses more modules the specification calls invalid, such as one
+  with a supertype chain deeper than 63; the container exits 1 without running
+  the guest. The JIT declines a `throw` or `catch` of a tag with a `v128` or more
+  than 16 parameters, and on arm64 a function with a parameter on the stack more
+  than 16 KiB above its frame. The default engine runs such a module on the
+  interpreter, where a throw of a tag over 16 parameters traps, and a module the
+  interpreter cannot run either exits 1
+
+### Fixed
+- The JIT runs a module whose `v128` value spills at a call, a return or a
+  global, which before ran on no engine. Two equal GC types are equal however
+  deeply they nest. A collection no longer holds twice the memory the live heap
+  needs, and several ways a guest could end the process without an advisory now
+  trap; zwasm's CHANGELOG has each
+
 ## [0.3.1] - 2026-11-23
 ### Security
 - Moved to zwasm 2.12.1 through zwasm-sdk 0.8.1. On the JIT, which runs a guest
