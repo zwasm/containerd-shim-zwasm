@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.3.2] - 2026-12-30
+## [0.3.2] - 2026-12-31
 ### Security
 - Moved to zwasm 2.13.0 through zwasm-sdk 0.9, past 2.12.2. A module's bytes
   alone could make a collection free an object the guest still held: on the
